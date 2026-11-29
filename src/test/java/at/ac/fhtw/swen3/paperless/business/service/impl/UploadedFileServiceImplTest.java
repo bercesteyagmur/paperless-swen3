@@ -29,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -302,8 +303,9 @@ class UploadedFileServiceImplTest {
         verify(uploadedFileRepository).save(storedFile);
     }
 
-    @Test
-    void deleteRemovesExistingFile() {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void deleteRemovesExistingFile(boolean indexed) {
         UploadedFile storedFile = file(3L, "report.pdf");
         UploadedFileModel uploadedFileModel = uploadedFileModel(3L, "report.pdf");
         UploadedFile entityToDelete = file(3L, "report.pdf");
@@ -311,11 +313,12 @@ class UploadedFileServiceImplTest {
         when(uploadedFileRepository.findById(3L)).thenReturn(Optional.of(storedFile));
         when(uploadedFileModelMapper.toModel(storedFile)).thenReturn(uploadedFileModel);
         when(uploadedFileModelMapper.toEntity(uploadedFileModel)).thenReturn(entityToDelete);
+        when(indexedDocumentRepository.existsById(3L)).thenReturn(indexed);
 
         service.deleteFile(3L);
 
         verify(minioService).deleteFile("3");
-        verify(indexedDocumentRepository).deleteById(3L);
+        verify(indexedDocumentRepository, times(indexed ? 1 : 0)).deleteById(3L);
         verify(uploadedFileRepository).delete(entityToDelete);
     }
 
