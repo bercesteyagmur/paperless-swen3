@@ -28,6 +28,34 @@ public class GeminiService {
         this.chatClient = chatClientBuilder.build();
     }
 
+    private ChatClient.ChatClientRequestSpec createRequest(String text) {
+        return chatClient.prompt()
+                .system(SYSTEM_PROMPT)
+                .user(text);
+    }
+
+    private String sendRequest(ChatClient.ChatClientRequestSpec request) {
+        ChatResponse response = request.call().chatResponse();
+        if (response == null || response.getResult() == null) {
+            return null;
+        }
+
+        Usage usage = response.getMetadata().getUsage();
+        if (usage != null) {
+            logger.info("Gemini token usage for {}: input={}, output={}, total={}",
+                    response.getMetadata().getModel(),
+                    usage.getPromptTokens(),
+                    usage.getCompletionTokens(),
+                    usage.getTotalTokens());
+        }
+
+        return response.getResult().getOutput().getText();
+    }
+
+    private String requestPrimarySummary(String text) {
+        return sendRequest(createRequest(text));
+    }
+
     public String summarize(String text) {
         String summary;
         try {
@@ -51,10 +79,6 @@ public class GeminiService {
         return summary;
     }
 
-    private String requestPrimarySummary(String text) {
-        return sendRequest(createRequest(text));
-    }
-
     private String requestFallbackSummary(String text) {
         try {
             //uses fallback model = 3.1
@@ -75,30 +99,6 @@ public class GeminiService {
             logger.error("Could not generate summary with fallback model", exception);
             throw new GeminiException("Could not generate summary", exception);
         }
-    }
-
-    private ChatClient.ChatClientRequestSpec createRequest(String text) {
-        return chatClient.prompt()
-                .system(SYSTEM_PROMPT)
-                .user(text);
-    }
-
-    private String sendRequest(ChatClient.ChatClientRequestSpec request) {
-        ChatResponse response = request.call().chatResponse();
-        if (response == null || response.getResult() == null) {
-            return null;
-        }
-
-        Usage usage = response.getMetadata().getUsage();
-        if (usage != null) {
-            logger.info("Gemini token usage for {}: input={}, output={}, total={}",
-                    response.getMetadata().getModel(),
-                    usage.getPromptTokens(),
-                    usage.getCompletionTokens(),
-                    usage.getTotalTokens());
-        }
-
-        return response.getResult().getOutput().getText();
     }
 
     private boolean isServiceUnavailable(Throwable exception) {

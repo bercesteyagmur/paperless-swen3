@@ -34,8 +34,6 @@ public class OcrResultConsumer {
         indexedDocumentRepository.save(document);
         logger.info("Indexed document {} in Elasticsearch", result.documentId());
 
-
-        //
         String summary = geminiService.summarize(result.content());
         logger.info("Generated summary for document {}", result.documentId());
 
