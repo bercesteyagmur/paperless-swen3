@@ -45,6 +45,7 @@ public class OcrDocumentConsumer {
             minioClient.downloadObject(args);
 
             String text = ocrService.extractText(pdf);
+
             if (text == null || text.isBlank()) {
                 logger.warn("No OCR text for document {}, requesting cleanup", documentId);
                 rabbitTemplate.convertAndSend(RabbitMqConfig.EMPTY_OCR_QUEUE, documentId);
