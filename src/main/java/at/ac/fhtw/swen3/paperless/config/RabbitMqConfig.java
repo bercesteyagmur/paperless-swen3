@@ -11,6 +11,7 @@ public class RabbitMqConfig {
 
     public static final String OCR_QUEUE = "ocr.documents";
     public static final String DOCUMENT_SUMMARY_QUEUE = "document.summaries";
+    public static final String EMPTY_OCR_QUEUE = "ocr.empty-text";
 
     @Bean
     public Queue ocrQueue() {
@@ -20,6 +21,11 @@ public class RabbitMqConfig {
     @Bean
     public Queue documentSummaryQueue() {
         return new Queue(DOCUMENT_SUMMARY_QUEUE, true);
+    }
+
+    @Bean
+    public Queue emptyOcrQueue() {
+        return new Queue(EMPTY_OCR_QUEUE, true);
     }
 
     @Bean

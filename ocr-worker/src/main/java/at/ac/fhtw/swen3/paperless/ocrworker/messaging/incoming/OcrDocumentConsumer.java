@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
@@ -23,6 +24,7 @@ public class OcrDocumentConsumer {
     private final OcrService ocrService;
     private final OcrResultProducer ocrResultProducer;
     private final MinioClient minioClient;
+    private final RabbitTemplate rabbitTemplate;
 
     @RabbitListener(queues = RabbitMqConfig.OCR_QUEUE)
     public void receiveDocument(OcrDocumentMessage message) {
@@ -44,7 +46,9 @@ public class OcrDocumentConsumer {
 
             String text = ocrService.extractText(pdf);
             if (text == null || text.isBlank()) {
-                throw new IllegalStateException("No text could be extracted from document " + id);
+                logger.warn("No OCR text for document {}, requesting cleanup", documentId);
+                rabbitTemplate.convertAndSend(RabbitMqConfig.EMPTY_OCR_QUEUE, documentId);
+                return;
             }
 
             OcrResultMessage result = new OcrResultMessage(documentId, fileName, text);
