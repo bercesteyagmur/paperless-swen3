@@ -11,6 +11,7 @@ public class RabbitMqConfig {
 
     public static final String OCR_QUEUE = "ocr.documents";
     public static final String OCR_RESULT_QUEUE = "ocr.results";
+    public static final String PROCESSING_DEAD_LETTER_QUEUE = "processing.dead-letter";
     public static final String EMPTY_OCR_QUEUE = "ocr.empty-text";
 
     @Bean
@@ -26,6 +27,11 @@ public class RabbitMqConfig {
     @Bean
     public Queue emptyOcrQueue() {
         return new Queue(EMPTY_OCR_QUEUE, true);
+    }
+
+    @Bean
+    public Queue processingDeadLetterQueue() {
+        return new Queue(PROCESSING_DEAD_LETTER_QUEUE, true);
     }
 
     @Bean

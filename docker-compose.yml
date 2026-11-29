@@ -26,9 +26,21 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+    #source: https://www.rabbitmq.com/docs/dlx#configuring-a-dead-letter-exchange-using-a-policy
+    #setting up dead letter queue once rabbitmq is ready
+    post_start:
+      - user: rabbitmq
+        command:
+          - sh
+          - -ec
+          - |
+            rabbitmqctl wait --pid 1 --timeout 60
+            rabbitmqctl set_policy --apply-to queues processing-dead-letter '^ocr[.](documents|results)$$' \
+              '{"dead-letter-exchange":"","dead-letter-routing-key":"processing.dead-letter"}'
     healthcheck:
       #source: https://www.rabbitmq.com/docs/monitoring
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      #wait for dead-letter policy before starting the workers
+      test: ["CMD-SHELL", "rabbitmqctl -q list_policies | grep -q processing-dead-letter"]
       interval: 10s
       timeout: 5s
       retries: 5
