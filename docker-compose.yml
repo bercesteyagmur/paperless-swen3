@@ -35,7 +35,7 @@ services:
           - -ec
           - |
             rabbitmqctl wait --pid 1 --timeout 60
-            rabbitmqctl set_policy --apply-to queues processing-dead-letter '^ocr[.](documents|results)$$' \
+            rabbitmqctl set_policy --apply-to queues processing-dead-letter '^(ocr[.]documents|ocr[.]results|document[.]summaries)$$' \
               '{"dead-letter-exchange":"","dead-letter-routing-key":"processing.dead-letter"}'
     healthcheck:
       #source: https://www.rabbitmq.com/docs/monitoring
