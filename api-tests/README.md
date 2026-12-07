@@ -1,32 +1,27 @@
-# API test scripts
+## Postman tests
 
-The folder contains a Postman Collection and a CURL script for all current file endpoints
+## Start Paperless
 
-## Start the application
-
-```bash
-docker compose up --build
-```
-
-## Postman
-
-1. Import `Paperless.postman_collection.json` into Postman
-2. Open the `Upload file` request and go to `Body` -> `form-data`
-3. In the `file` row, click `Select Files` and select `api-tests/sample-document.pdf` from this project
-4. Run the collection from top to bottom. The upload request automatically saves the returned `fileId` for the following requests
-
-## CURL
-
-Run the script from the project directory while the application and database are running:
+From the project folder, start REST for the basic tests.
 
 ```bash
-./api-tests/test-endpoints.sh
+docker compose up -d --build paperless-rest
 ```
 
-When the terminal is already inside the `api-tests` directory, use:
+For the full test, set `GEMINI_API_KEY` in your local `.env` using the same key as for Paperless. Start REST and both workers.
 
 ```bash
-./test-endpoints.sh
+docker compose up -d --build paperless-rest ocr-worker genai-worker
 ```
 
-The script calls every current file endpoint and checks that the deleted file returns HTTP 404
+## Run the tests
+
+1. Import [Paperless.postman_collection.json](Paperless.postman_collection.json) in the Postman desktop app.
+2. In Settings → General → Working directory, choose the project folder that contains `api-tests`.
+3. Both Upload file and Upload duplicate PDF need [sample-document.pdf](sample-document.pdf). If the file is missing in Postman, select it under Body → form-data → file and save each request.
+4. In the collection's Variables tab, choose `runProcessingChecks`.
+   - `false` runs the basic API tests. It skips waiting for OCR and the summary. Expect 33 passing checks.
+   - `true` also checks that the uploaded PDF can be found by its text and that its summary was saved. These checks may take a little longer. Expect 35 passing checks.
+5. Click Run, select Functional → Local, and run one iteration. The collection uses the ID from the first upload and deletes the test PDF and tag at the end.
+
+A `409` on Upload duplicate PDF and a `404` after deletion are expected. If an upload returns `415`, check the PDF attachment and the working directory. If the first upload returns `409`, check for a leftover test PDF from an earlier run.
