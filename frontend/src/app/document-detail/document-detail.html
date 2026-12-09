@@ -2,7 +2,7 @@
   <h2>File Details</h2>
 
   @if (errorMessage()) {
-    <p class="error">{{ errorMessage() }}</p>
+    <p class="alert alert-danger" role="alert">{{ errorMessage() }}</p>
   }
 
   @if (file()) {
@@ -12,7 +12,7 @@
       @for (tag of file()?.tags; track tag.id) {
         <span class="tag">
           {{ tag.name }}
-          <button class="remove-tag" type="button"  (click)="onRemoveTagButtonClicked(tag.id)">×</button>
+          <button class="btn btn-sm remove-tag" type="button" [attr.aria-label]="'Remove tag ' + tag.name"  (click)="onRemoveTagButtonClicked(tag.id)">×</button>
         </span>
       }
     </p>
@@ -26,19 +26,24 @@
       }
     </div>
 
-    <label for="new-name">New name</label>
-    <input id="new-name" type="text" [value]="newName()" (input)="onNameTyped($event)" />.pdf
-    <button type="button" (click)="onRenameButtonClicked()">Rename</button>
+    <label for="new-name" class="form-label">New name</label>
+    <div class="input-group mb-3">
+      <input id="new-name" class="form-control" type="text" [value]="newName()" (input)="onNameTyped($event)" />
+      <span class="input-group-text">.pdf</span>
+      <button class="btn btn-primary" type="button" (click)="onRenameButtonClicked()">Rename</button>
+    </div>
 
-    <label for="tag-name">Select or create tag</label>
-    <input id="tag-name" list="tag-options" type="text" placeholder="Enter a new tag or choose one" [value]="tagName()" (input)="onTagTyped($event)" />
+    <label for="tag-name" class="form-label">Select or create tag</label>
+    <div class="input-group mb-3">
+      <input id="tag-name" class="form-control" list="tag-options" type="text" placeholder="Enter a new tag or choose one" [value]="tagName()" (input)="onTagTyped($event)" />
+      <button class="btn btn-outline-primary" type="button" (click)="onAddTagButtonClicked()">Add tag</button>
+    </div>
     <datalist id="tag-options">
       @for (tag of tags(); track tag.id) {
         <option [value]="tag.name"></option>
       }
     </datalist>
-    <button type="button" (click)="onAddTagButtonClicked()">Add tag</button>
   }
 
-  <p><a routerLink="/">Back to list</a></p>
+  <a class="btn btn-outline-secondary" routerLink="/">Back to list</a>
 </div>

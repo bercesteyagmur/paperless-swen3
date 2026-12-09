@@ -1,11 +1,40 @@
 .navbar {
-  display: flex;
-  gap: 30px;
-  padding: 19px 20px;
-  background-color: darkslategrey;
+  --paperless-nav-bg: #123d2e;
+  background-color: var(--paperless-nav-bg);
 }
 
-a {
-  color: white;
-  font-family: Helvetica, sans-serif;
+.navbar .container {
+  max-width: 960px;
+}
+
+.nav-link {
+  color: var(--bs-white);
+}
+
+.document-icon {
+  display: inline-block;
+  width: 15px;
+  height: 18px;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+}
+
+.document-icon::before {
+  content: "";
+  display: block;
+  height: 1px;
+  margin: 5px 3px 0;
+  background-color: currentColor;
+  box-shadow: 0 4px currentColor;
+}
+
+.nav-link:hover,
+.nav-link:focus-visible {
+  text-decoration: underline;
+}
+
+.upload-link {
+  --bs-btn-color: var(--paperless-nav-bg);
+  --bs-btn-hover-color: var(--paperless-nav-bg);
+  --bs-btn-active-color: var(--paperless-nav-bg);
 }

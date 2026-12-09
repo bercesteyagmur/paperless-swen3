@@ -1,4 +1,9 @@
-<nav class="navbar">
-  <a routerLink="/">Documents</a>
-  <a routerLink="/upload">New Upload</a>
+<nav class="navbar py-3" aria-label="Main navigation">
+  <div class="container justify-content-start gap-3">
+    <a class="nav-link fw-semibold d-inline-flex align-items-center gap-2" routerLink="/">
+      <span class="document-icon" aria-hidden="true"></span>
+      Documents
+    </a>
+    <a class="btn btn-light btn-sm upload-link fw-semibold px-3" routerLink="/upload">Upload Document</a>
+  </div>
 </nav>

@@ -1,32 +1,22 @@
+body {
+  background-color: #f5f7fb;
+}
+
 .box {
-  margin: 50px auto;
-  padding: 20px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  font-family: Helvetica, sans-serif;
-}
-
-h2 {
-  margin-top: 0;
-}
-
-button {
-  padding: 5px 10px;
-  border-radius: 4px;
-  background-color: #1976d2;
-  color: white;
-  cursor: pointer;
-}
-
-.error {
-  color: red;
+  margin: 32px auto;
+  width: calc(100% - 32px);
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 12px;
+  background-color: var(--bs-body-bg);
 }
 
 .tag {
   display: inline-block;
-  margin-right: 4px;
+  margin: 2px 4px 2px 0;
   padding: 2px 8px;
   border-radius: 10px;
-  background-color: #e0e0e0;
+  background-color: var(--bs-secondary-bg);
   font-size: 12px;
+  overflow-wrap: anywhere;
 }
