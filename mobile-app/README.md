@@ -19,7 +19,7 @@ The default in `src/config.py` points to `http://10.0.2.2`, which reaches the ho
 
 The app loads the list from `GET /api/files` and document details from `GET /api/files/{id}`.
 
-Use **Upload PDF** to select a PDF and send it to `POST /api/files`. On success, the document list refreshes.
+Use **Upload Document** to select a PDF and send it to `POST /api/files`. On success, the document list refreshes.
 
 ## Build and install the Android APK
 

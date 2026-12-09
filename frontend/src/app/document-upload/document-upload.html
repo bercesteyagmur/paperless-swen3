@@ -2,15 +2,15 @@
   <h2>Upload Document</h2>
 
   <!-- We learned how to use input type="file" from here: https://blog.angular-university.io/angular-file-upload/ -->
-  <input type="file" (input)="onFileSelected($event)" />
+  <input class="form-control mb-3" type="file" aria-label="Select a PDF to upload" (input)="onFileSelected($event)" />
 
-  <button type="button" (click)="onUploadButtonClicked()">Upload</button>
+  <button class="btn btn-primary" type="button" (click)="onUploadButtonClicked()">Upload</button>
 
   @if (errorMessage()) {
-    <p class="error">{{ errorMessage() }}</p>
+    <p class="alert alert-danger mt-3 mb-0" role="alert">{{ errorMessage() }}</p>
   }
 
   @if (uploadSuccess()) {
-    <p class="success">{{ uploadSuccess() }}</p>
+    <p class="alert alert-success mt-3 mb-0" role="status">{{ uploadSuccess() }}</p>
   }
 </div>
