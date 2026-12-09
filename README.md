@@ -41,7 +41,7 @@ src/main/java/at/ac/fhtw/swen3/paperless
   config/       RabbitMQ configuration
 frontend/       Angular frontend and nginx configuration
 ocr-worker/     RabbitMQ consumer for OCR jobs
-api-tests/      Postman collection and curl script
+api-tests/      Postman collection and sample PDF
 ```
 
 ## Run tests
@@ -54,13 +54,7 @@ The tests use an H2 in-memory database, so PostgreSQL is not required
 
 ## Test endpoints
 
-Start the application and run:
-
-```bash
-./api-tests/test-endpoints.sh
-```
-
-The Postman collection is located at `api-tests/Paperless.postman_collection.json`
+Follow the [Postman instructions](api-tests/README.md) to start the application and run the [collection](api-tests/Paperless.postman_collection.json).
 
 ## CI pipeline
 

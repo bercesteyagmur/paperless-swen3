@@ -118,7 +118,12 @@ public class UploadedFileServiceImpl implements UploadedFileService {
     public void deleteFile(Long id) {
         UploadedFileModel uploadedFileModel = findByIdOrThrow(id);
         minioService.deleteFile(id.toString());
-        indexedDocumentRepository.deleteById(id);
+
+        //delete entry in elasticsearch (if there is any)
+        if (indexedDocumentRepository.existsById(id)) {
+            indexedDocumentRepository.deleteById(id);
+        }
+
         uploadedFileRepository.delete(uploadedFileModelMapper.toEntity(uploadedFileModel));
         logger.info("Deleted file with id {}", id);
     }

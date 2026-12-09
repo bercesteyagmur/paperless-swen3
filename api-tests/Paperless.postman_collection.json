@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "5c7b7638-a778-4e31-bce9-a6012198e665",
     "name": "Paperless API",
-    "description": "Requests for testing all current Paperless file endpoints",
+    "description": "Paperless API checks for documents, tags, validation, OCR search, and summaries",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -13,130 +13,341 @@
     {
       "key": "fileId",
       "value": ""
+    },
+    {
+      "key": "tagId",
+      "value": ""
+    },
+    {
+      "key": "tagName",
+      "value": ""
+    },
+    {
+      "key": "runProcessingChecks",
+      "value": "false"
     }
   ],
   "item": [
     {
-      "name": "Upload file",
-      "request": {
-        "method": "POST",
-        "header": [],
-        "body": {
-          "mode": "formdata",
-          "formdata": [
+      "name": "01 Upload and read",
+      "item": [
+        {
+          "name": "Upload file",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "contentType": "application/pdf",
+                  "src": "api-tests/sample-document.pdf"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/files",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "files"
+              ]
+            }
+          },
+          "event": [
             {
-              "key": "file",
-              "type": "file",
-              "src": "api-tests/sample-document.pdf"
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set(\"fileId\", \"\");"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const fileId = pm.response.json().id;",
+                  "    const hasFileId = Number.isSafeInteger(fileId) && fileId > 0;",
+                  "    pm.test(\"Upload returns a document ID\", function () {",
+                  "        pm.expect(hasFileId).to.be.true;",
+                  "    });",
+                  "    if (hasFileId) {",
+                  "        pm.collectionVariables.set(\"fileId\", String(fileId));",
+                  "    } else {",
+                  "        pm.execution.setNextRequest(null);",
+                  "    }",
+                  "} else {",
+                  "    pm.execution.setNextRequest(null);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
             }
           ]
         },
-        "url": {
-          "raw": "{{baseUrl}}/api/files",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "files"
+        {
+          "name": "Get all files",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/files"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a list\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "const fileId = Number(pm.collectionVariables.get(\"fileId\"));",
+                  "if (fileId > 0 && pm.response.code === 200) {",
+                  "    pm.test(\"List contains the uploaded file\", function () {",
+                  "        pm.expect(pm.response.json().some(file => file.id === fileId)).to.be.true;",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get file by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/files/{{fileId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct file is returned\", function () {",
+                  "    pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"fileId\")));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
           ]
         }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test(\"Status code is 201\", function () {",
-              "    pm.response.to.have.status(201);",
-              "});",
-              "",
-              "const response = pm.response.json();",
-              "pm.collectionVariables.set(\"fileId\", response.id);"
-            ],
-            "type": "text/javascript"
-          }
-        }
       ]
     },
     {
-      "name": "Get all files",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/api/files"
-      },
-      "event": [
+      "name": "02 Validation and search errors",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test(\"Status code is 200\", function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "",
-              "pm.test(\"Response is a list\", function () {",
-              "    pm.expect(pm.response.json()).to.be.an(\"array\");",
-              "});"
-            ],
-            "type": "text/javascript"
-          }
-        }
-      ]
-    },
-    {
-      "name": "Get file by ID",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/api/files/{{fileId}}"
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test(\"Status code is 200\", function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "",
-              "pm.test(\"Correct file is returned\", function () {",
-              "    pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"fileId\")));",
-              "});"
-            ],
-            "type": "text/javascript"
-          }
-        }
-      ]
-    },
-    {
-      "name": "Rename file",
-      "request": {
-        "method": "PATCH",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"newFileName\": \"renamed-document.pdf\"\n}"
+          "name": "Upload without a file",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "description",
+                  "value": "Missing test file",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/files"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
         },
-        "url": "{{baseUrl}}/api/files/{{fileId}}"
-      },
+        {
+          "name": "Upload duplicate PDF",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "contentType": "application/pdf",
+                  "src": "api-tests/sample-document.pdf"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/files"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search with no matches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/files/search?query=postmannomatchqzxvwk"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Search returns an empty list\", function () {",
+                  "    pm.expect(pm.response.json()).to.eql([]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search without a query",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/files/search?query="
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 OCR search and summary",
+      "item": [
+        {
+          "name": "Find uploaded PDF by OCR text",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/files/search?query=Paperless"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const fileId = Number(pm.collectionVariables.get(\"fileId\"));",
+                  "const response = pm.response.code === 200 ? pm.response.json() : null;",
+                  "const ready = Array.isArray(response) && response.some(file => file.documentId === fileId);",
+                  "const attempts = Number(pm.variables.get(\"searchAttempts\") || 0) + 1;",
+                  "",
+                  "if (!ready && response !== null && attempts < 90) {",
+                  "    pm.variables.set(\"searchAttempts\", attempts);",
+                  "    setTimeout(() => pm.execution.setNextRequest(pm.info.requestId), 1000);",
+                  "} else {",
+                  "    pm.variables.unset(\"searchAttempts\");",
+                  "    pm.test(\"OCR search finds the uploaded PDF\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "        pm.expect(ready).to.be.true;",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the stored summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/files/{{fileId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const fileId = Number(pm.collectionVariables.get(\"fileId\"));",
+                  "const response = pm.response.code === 200 ? pm.response.json() : null;",
+                  "const ready = response !== null && response.id === fileId && typeof response.summary === \"string\" && response.summary.trim().length > 0;",
+                  "const attempts = Number(pm.variables.get(\"summaryAttempts\") || 0) + 1;",
+                  "",
+                  "if (!ready && response !== null && attempts < 90) {",
+                  "    pm.variables.set(\"summaryAttempts\", attempts);",
+                  "    setTimeout(() => pm.execution.setNextRequest(pm.info.requestId), 1000);",
+                  "} else {",
+                  "    pm.variables.unset(\"summaryAttempts\");",
+                  "    pm.test(\"Details contain the stored summary\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "        pm.expect(ready).to.be.true;",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ],
       "event": [
         {
-          "listen": "test",
+          "listen": "prerequest",
           "script": {
             "exec": [
-              "pm.test(\"Status code is 200\", function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "",
-              "pm.test(\"File was renamed\", function () {",
-              "    pm.expect(pm.response.json().originalFileName).to.eql(\"renamed-document.pdf\");",
-              "});"
+              "const fileId = Number(pm.collectionVariables.get(\"fileId\"));",
+              "if (pm.collectionVariables.get(\"runProcessingChecks\") !== \"true\" || !Number.isSafeInteger(fileId) || fileId <= 0) {",
+              "    pm.execution.skipRequest();",
+              "}"
             ],
             "type": "text/javascript"
           }
@@ -144,44 +355,444 @@
       ]
     },
     {
-      "name": "Delete file",
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": "{{baseUrl}}/api/files/{{fileId}}"
-      },
+      "name": "04 Tags",
       "event": [
         {
-          "listen": "test",
+          "listen": "prerequest",
           "script": {
             "exec": [
-              "pm.test(\"Status code is 204\", function () {",
-              "    pm.response.to.have.status(204);",
-              "});"
+              "const fileId = Number(pm.collectionVariables.get(\"fileId\"));",
+              "const tagId = Number(pm.collectionVariables.get(\"tagId\"));",
+              "if (!Number.isSafeInteger(fileId) || fileId <= 0) {",
+              "    console.warn(\"Run Upload file successfully before running the tag tests.\");",
+              "    pm.execution.skipRequest();",
+              "} else if (pm.info.requestName !== \"Create test tag\" && (!Number.isSafeInteger(tagId) || tagId <= 0)) {",
+              "    console.warn(\"Run Create test tag successfully first.\");",
+              "    pm.execution.skipRequest();",
+              "} else {",
+              "    pm.variables.set(\"fileId\", String(fileId));",
+              "    pm.variables.set(\"tagId\", String(tagId));",
+              "}"
             ],
             "type": "text/javascript"
           }
         }
+      ],
+      "item": [
+        {
+          "name": "Create test tag",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{tagName}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/tags"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set(\"tagId\", \"\");",
+                  "const tagName = \"postman-tag-\" + Date.now();",
+                  "pm.collectionVariables.set(\"tagName\", tagName);",
+                  "pm.variables.set(\"tagName\", tagName);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const tag = pm.response.json();",
+                  "    const validTag = Number.isSafeInteger(tag.id) && tag.id > 0",
+                  "        && tag.name === pm.collectionVariables.get(\"tagName\");",
+                  "    pm.test(\"Created tag has the expected name and a valid ID\", function () {",
+                  "        pm.expect(validTag).to.be.true;",
+                  "    });",
+                  "    if (validTag) {",
+                  "        pm.collectionVariables.set(\"tagId\", String(tag.id));",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List tags",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/tags"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"List contains the created tag\", function () {",
+                  "    pm.expect(pm.response.json().some(tag => tag.id === Number(pm.collectionVariables.get(\"tagId\")))).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get tag by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/tags/{{tagId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct tag is returned\", function () {",
+                  "    const tag = pm.response.json();",
+                  "    pm.expect(tag.id).to.eql(Number(pm.collectionVariables.get(\"tagId\")));",
+                  "    pm.expect(tag.name).to.eql(pm.collectionVariables.get(\"tagName\"));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rename test tag",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"postman-renamed-tag-{{tagId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/tags/{{tagId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const tag = pm.response.json();",
+                  "    const tagId = Number(pm.collectionVariables.get(\"tagId\"));",
+                  "    const expectedName = \"postman-renamed-tag-\" + tagId;",
+                  "    pm.test(\"The test tag was renamed\", function () {",
+                  "        pm.expect(tag.id).to.eql(tagId);",
+                  "        pm.expect(tag.name).to.eql(expectedName);",
+                  "    });",
+                  "    if (tag.id === tagId && tag.name === expectedName) {",
+                  "        pm.collectionVariables.set(\"tagName\", expectedName);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assign tag to document",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{tagName}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/files/{{fileId}}/tags"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.variables.set(\"tagName\", pm.collectionVariables.get(\"tagName\"));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Document now contains the test tag\", function () {",
+                  "    const document = pm.response.json();",
+                  "    pm.expect(document.id).to.eql(Number(pm.collectionVariables.get(\"fileId\")));",
+                  "    pm.expect(document.tags.some(tag => tag.id === Number(pm.collectionVariables.get(\"tagId\")))).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List document tags",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/files/{{fileId}}/tags"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"The assigned tag is listed\", function () {",
+                  "    pm.expect(pm.response.json().some(tag => tag.id === Number(pm.collectionVariables.get(\"tagId\")))).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove tag from document",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/files/{{fileId}}/tags/{{tagId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check removed document tag",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/files/{{fileId}}/tags"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"The removed tag is no longer assigned\", function () {",
+                  "    pm.expect(pm.response.json().some(tag => tag.id === Number(pm.collectionVariables.get(\"tagId\")))).to.be.false;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete test tag",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/tags/{{tagId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get deleted tag",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/tags/{{tagId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 404) {",
+                  "    pm.collectionVariables.set(\"tagId\", \"\");",
+                  "    pm.collectionVariables.set(\"tagName\", \"\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
       ]
     },
     {
-      "name": "Get deleted file",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/api/files/{{fileId}}"
-      },
-      "event": [
+      "name": "05 Rename and delete",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test(\"Status code is 404\", function () {",
-              "    pm.response.to.have.status(404);",
-              "});"
+          "name": "Rename file",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newFileName\": \"postman-renamed-{{fileId}}.pdf\"\n}"
+            },
+            "url": "{{baseUrl}}/api/files/{{fileId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"File was renamed\", function () {",
+                  "    const fileId = Number(pm.collectionVariables.get(\"fileId\"));",
+                  "    const file = pm.response.json();",
+                  "    pm.expect(file.id).to.eql(fileId);",
+                  "    pm.expect(file.originalFileName).to.eql(\"postman-renamed-\" + fileId + \".pdf\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete file",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/files/{{fileId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const fileId = Number(pm.collectionVariables.get(\"fileId\"));",
+                  "if (!Number.isSafeInteger(fileId) || fileId <= 0) {",
+                  "    console.warn(\"Run Upload file successfully before deleting the test file.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"fileId\", String(fileId));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get deleted file",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/files/{{fileId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 404) {",
+                  "    pm.collectionVariables.set(\"fileId\", \"\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
         }
       ]
     }
