@@ -14,13 +14,16 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      - name: Run tests
+      - name: Run REST unit tests
         run: ./mvnw test
 
-      - name: Run worker tests
+      - name: Run worker unit tests
         run: |
           ./mvnw -f ocr-worker/pom.xml test
           ./mvnw -f genai-worker/pom.xml test
+
+      - name: Run integration test
+        run: ./mvnw -Dit.test=GetFileIT failsafe:integration-test failsafe:verify
 
       - name: Build docker images
         run: docker compose build
