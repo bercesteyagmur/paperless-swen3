@@ -42,7 +42,7 @@ jobs:
 
       - name: Wait for Paperless REST
         run: |
-          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 2 \
+          curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 \
             --max-time 5 --retry-max-time 60 http://127.0.0.1:8081/api/files > /dev/null
 
       - name: Run Postman tests
