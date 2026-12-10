@@ -25,3 +25,21 @@ docker compose up -d --build paperless-rest ocr-worker genai-worker
 5. Click Run, select Functional → Local, and run one iteration. The collection uses the ID from the first upload and deletes the test PDF and tag at the end.
 
 A `409` on Upload duplicate PDF and a `404` after deletion are expected. If an upload returns `415`, check the PDF attachment and the working directory. If the first upload returns `409`, check for a leftover test PDF from an earlier run.
+
+## Run from the terminal or in CI
+
+With REST running, run the 33 basic checks with the Postman CLI from the project folder:
+
+```bash
+postman collection run api-tests/Paperless.postman_collection.json
+```
+
+For all 35 checks, start REST and both workers as shown above, then run:
+
+```bash
+postman collection run api-tests/Paperless.postman_collection.json --env-var runProcessingChecks=true
+```
+
+This run calls Gemini using the key in your local `.env`.
+
+GitHub Actions starts REST and waits for `GET /api/files` to respond before running the collection. It uses the default `runProcessingChecks=false` and expects 33 passing checks.

@@ -345,7 +345,7 @@
           "script": {
             "exec": [
               "const fileId = Number(pm.collectionVariables.get(\"fileId\"));",
-              "if (pm.collectionVariables.get(\"runProcessingChecks\") !== \"true\" || !Number.isSafeInteger(fileId) || fileId <= 0) {",
+              "if (pm.variables.get(\"runProcessingChecks\") !== \"true\" || !Number.isSafeInteger(fileId) || fileId <= 0) {",
               "    pm.execution.skipRequest();",
               "}"
             ],
