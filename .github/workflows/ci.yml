@@ -3,13 +3,15 @@ name: CI
 on: [push, pull_request]
 
 jobs:
-  build:
+  java-tests:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out repository
+        uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v6
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
@@ -22,8 +24,30 @@ jobs:
           ./mvnw -f ocr-worker/pom.xml test
           ./mvnw -f genai-worker/pom.xml test
 
-      - name: Run integration test
+      - name: Run GetFile integration test
         run: ./mvnw -Dit.test=GetFileIT failsafe:integration-test failsafe:verify
 
-      - name: Build docker images
+  postman-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Build Docker images
         run: docker compose build
+
+      - name: Start Paperless REST
+        run: docker compose up -d --no-build paperless-rest
+
+      - name: Wait for Paperless REST
+        run: |
+          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 2 \
+            --max-time 5 --retry-max-time 60 http://127.0.0.1:8081/api/files > /dev/null
+
+      - name: Run Postman tests
+        uses: postmanlabs/postman-cli-action@v1
+        with:
+          command: >-
+            collection run api-tests/Paperless.postman_collection.json
+            --env-var baseUrl=http://127.0.0.1:8081 --timeout 120000 --timeout-request 10000
