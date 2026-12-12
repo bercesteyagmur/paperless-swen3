@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<accessLog source="customer-portal">
+    <event id="access-001">
+        <timestamp>2026-12-10T09:10:00Z</timestamp>
+        <documentRef>INVOICE-301</documentRef>
+        <action>VIEW</action>
+    </event>
+    <event id="access-002">
+        <timestamp>2026-12-10T09:12:00Z</timestamp>
+        <documentRef>INVOICE-301</documentRef>
+        <action>DOWNLOAD</action>
+    </event>
+</accessLog>

@@ -179,6 +179,26 @@ services:
       logstash:
         condition: service_started
 
+  batch-worker:
+    build:
+      context: ./batch-worker
+    container_name: paperless-batch-worker
+    environment:
+      DB_HOST: db
+      DB_NAME: ${POSTGRES_DB:-paperless}
+      DB_USER: ${POSTGRES_USER:-paperless}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-paperless}
+      BATCH_CRON: ${BATCH_CRON:-0 0 2 * * *}
+      BATCH_TIME_ZONE: ${BATCH_TIME_ZONE:-Europe/Vienna}
+      BATCH_INPUT_FOLDER: ${BATCH_INPUT_FOLDER:-/batch/inbox}
+      BATCH_ARCHIVE_FOLDER: ${BATCH_ARCHIVE_FOLDER:-/batch/archive}
+      BATCH_FILENAME_PATTERN: ${BATCH_FILENAME_PATTERN:-access-log-*.xml}
+    volumes:
+      - paperless-batch-data:/batch
+    depends_on:
+      db:
+        condition: service_healthy
+
   nginx:
     build:
       dockerfile: frontend/Dockerfile
@@ -192,3 +212,4 @@ volumes:
   paperless-db-data:
   paperless-minio-data:
   paperless-elasticsearch-data:
+  paperless-batch-data:
